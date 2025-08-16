@@ -1,0 +1,820 @@
+{
+  "name": "Gmail Agent",
+  "nodes": [
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "simple": false,
+        "filters": {
+          "readStatus": "unread"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmailTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        0,
+        80
+      ],
+      "id": "5c7e4f69-a3c1-4de0-b954-ea75a5607d9d",
+      "name": "Gmail Trigger",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "dcBfCG94dDbkw0SQ",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "text": "={{ $json.from.value[0].name }}",
+        "attributes": {
+          "attributes": [
+            {
+              "name": "senderName",
+              "description": "Extract the sender's name from the email. If the name is not available, return an empty string.",
+              "required": true
+            }
+          ]
+        },
+        "options": {
+          "systemPromptTemplate": "You are an extraction expert. Identify and extract only the key information from the text. If a required attribute is not present, return an empty string as its value."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.informationExtractor",
+      "typeVersion": 1.2,
+      "position": [
+        224,
+        80
+      ],
+      "id": "0d349d46-a1ec-4880-b005-e8208247ec3e",
+      "name": "Information Extractor"
+    },
+    {
+      "parameters": {
+        "model": "gpt-4o-winner-3",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatAzureOpenAi",
+      "typeVersion": 1,
+      "position": [
+        296,
+        304
+      ],
+      "id": "8cb5e850-5ec9-42ec-81f2-e2c821cfb213",
+      "name": "Azure OpenAI Chat Model",
+      "credentials": {
+        "azureOpenAiApi": {
+          "id": "AQPNURlXxmP4QtyN",
+          "name": "Azure Open AI account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "28b2e326-c9a9-494e-8925-a2dfb802656e",
+              "leftValue": "={{ $json.output.senderName }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        576,
+        80
+      ],
+      "id": "43fc611f-9f50-4c2b-bb17-b5e7406f4b9f",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "f6ee0dfb-69d7-4992-943e-e993a9157679",
+              "name": "introduction",
+              "value": "Hey,",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        800,
+        176
+      ],
+      "id": "9abe6f94-898c-462c-ab71-a19627071222",
+      "name": "No Name"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "768657ca-a47a-44e5-af92-c562094d7f92",
+              "name": "intorduction",
+              "value": "=Dear {{ $json.output.senderName }},",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        800,
+        -16
+      ],
+      "id": "e7b0e526-79a2-47c5-84d4-6e1f1afae690",
+      "name": "With Name"
+    },
+    {
+      "parameters": {
+        "mode": "combine",
+        "fieldsToMatchString": "introduction",
+        "joinMode": "keepNonMatches",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        1024,
+        80
+      ],
+      "id": "41396c9d-ba85-4993-a04e-0f7798ceb0fc",
+      "name": "Merge"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "cf36a3d3-23be-4037-8644-fd1d73484efe",
+              "name": "introduction",
+              "value": "={{ $json.intorduction }}",
+              "type": "string"
+            },
+            {
+              "id": "efc320e9-858c-4422-86dd-dadd92140714",
+              "name": "emailBody",
+              "value": "={{ $('Gmail Trigger').item.json.text }}",
+              "type": "string"
+            },
+            {
+              "id": "69d5786a-5c14-4a71-8f43-8ecd29aa768e",
+              "name": "messageId",
+              "value": "={{ $('Gmail Trigger').item.json.id }}",
+              "type": "string"
+            },
+            {
+              "id": "37725e72-955c-4bf0-baf1-af7a7d6b4a48",
+              "name": "threadId",
+              "value": "={{ $('Gmail Trigger').item.json.threadId }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1248,
+        80
+      ],
+      "id": "c4c03f79-a2d3-4ff7-bea9-6e791950ea93",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "inputText": "={{ $json.emailBody }}",
+        "categories": {
+          "categories": [
+            {
+              "category": "Meeting",
+              "description": "Scheduling, requesting, or responding about appointments/events"
+            },
+            {
+              "category": "Personal",
+              "description": "Direct personal communication, not business related"
+            },
+            {
+              "category": "Support Request\t",
+              "description": "Asking for troubleshooting, help, or customer service"
+            },
+            {
+              "category": "Misc",
+              "description": "Emails that do not fit any other specified categories or are general/uncategorized in nature."
+            }
+          ]
+        },
+        "options": {
+          "systemPromptTemplate": "Please share with me the specific {categories} that you would like to use so I can perform the analysis correctly. Once you have provided the categories, I will deliver the answer in JSON format, without explanations."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.textClassifier",
+      "typeVersion": 1.1,
+      "position": [
+        1472,
+        80
+      ],
+      "id": "bb1f322a-0240-48f4-9d62-e1138553afb6",
+      "name": "Text Classifier"
+    },
+    {
+      "parameters": {
+        "model": "gpt-4o-winner-3",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatAzureOpenAi",
+      "typeVersion": 1,
+      "position": [
+        1544,
+        368
+      ],
+      "id": "3eee07b7-ce41-430c-a966-5359ee9e9044",
+      "name": "Azure OpenAI Chat Model1",
+      "credentials": {
+        "azureOpenAiApi": {
+          "id": "AQPNURlXxmP4QtyN",
+          "name": "Azure Open AI account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "addLabels",
+        "messageId": "={{ $json.messageId }}",
+        "labelIds": [
+          "Label_6457748898329398448"
+        ]
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        1824,
+        -208
+      ],
+      "id": "5851830a-adf2-4037-b089-f8d48114471d",
+      "name": "Meetings",
+      "webhookId": "0fe18dc4-cbf5-4851-8e67-6debb38b9b73",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "dcBfCG94dDbkw0SQ",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "addLabels",
+        "messageId": "={{ $json.messageId }}",
+        "labelIds": [
+          "Label_6664659917101307136"
+        ]
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        1824,
+        -16
+      ],
+      "id": "93182423-be6e-4913-9948-aa822f7d1e92",
+      "name": "Personal",
+      "webhookId": "0fe18dc4-cbf5-4851-8e67-6debb38b9b73",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "dcBfCG94dDbkw0SQ",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "addLabels",
+        "messageId": "={{ $json.messageId }}",
+        "labelIds": [
+          "CATEGORY_PROMOTIONS"
+        ]
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        1824,
+        176
+      ],
+      "id": "eaf722f0-3592-4bd2-b38f-c0c95cf7c136",
+      "name": "Support",
+      "webhookId": "0fe18dc4-cbf5-4851-8e67-6debb38b9b73",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "dcBfCG94dDbkw0SQ",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "addLabels",
+        "messageId": "={{ $json.messageId }}",
+        "labelIds": [
+          "Label_4670926835478175961"
+        ]
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        1824,
+        368
+      ],
+      "id": "3cfe045a-23ef-482d-8375-1c32e4a9805d",
+      "name": "Misc",
+      "webhookId": "0fe18dc4-cbf5-4851-8e67-6debb38b9b73",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "dcBfCG94dDbkw0SQ",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "reply",
+        "messageId": "={{ $json.id }}",
+        "message": "={{ $('Edit Fields').item.json.introduction }}\n\nThank you for reaching out regarding a meeting, \n\nI'm glad to connect and discuss your proposed agenda. Please let me know your preferred date and time, or feel free to send a calendar invite—whichever is convenient for you.\n\nLooking forward to our conversation and exploring how we can collaborate.\n\nBest regards,\nBhadra Gada\n",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        2048,
+        -208
+      ],
+      "id": "0f5f3780-9db7-4f3e-846c-ba4aaa3badc3",
+      "name": "Reply to a message",
+      "webhookId": "52c4a0fb-a684-4bdc-b170-bfed3610b170",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "dcBfCG94dDbkw0SQ",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "reply",
+        "messageId": "={{ $json.id }}",
+        "message": "={{ $('Edit Fields').item.json.introduction }}\n\nI'm happy to hear from you and appreciate your reaching out. I'll respond to this as soon as possible.\n\nWishing you a wonderful day!\n\nBest regards,\nBhadra Gada\n",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        2048,
+        -16
+      ],
+      "id": "7dc6814e-2238-40f0-91f1-9a7dadadc19c",
+      "name": "Reply to a message1",
+      "webhookId": "52c4a0fb-a684-4bdc-b170-bfed3610b170",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "dcBfCG94dDbkw0SQ",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "reply",
+        "messageId": "={{ $json.id }}",
+        "message": "={{ $('Edit Fields').item.json.introduction }}\n\nThank you for reaching out with your support request.\n\nI appreciate you bringing this to my attention. I am reviewing your issue and will get back to you as soon as possible with a solution or further guidance.\n\nIf you have any additional details to share, please reply to this email.\n\nBest regards,\nBhadra Gada\n",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        2048,
+        176
+      ],
+      "id": "2a6e0962-44fc-4487-b79b-45f344b0f6bf",
+      "name": "Reply to a message2",
+      "webhookId": "52c4a0fb-a684-4bdc-b170-bfed3610b170",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "dcBfCG94dDbkw0SQ",
+          "name": "Gmail account"
+        }
+      }
+    }
+  ],
+  "pinData": {
+    "Gmail Trigger": [
+      {
+        "json": {
+          "id": "198b1fdc69e1a307",
+          "threadId": "198b1fdc69e1a307",
+          "labelIds": [
+            "UNREAD",
+            "IMPORTANT",
+            "CATEGORY_PERSONAL",
+            "INBOX"
+          ],
+          "sizeEstimate": 6659,
+          "headers": {
+            "delivered-to": "Delivered-To: bhadraagada@gmail.com",
+            "received": "Received: from mail-sor-f41.google.com (mail-sor-f41.google.com. [209.85.220.41])\r\n        by mx.google.com with SMTPS id a640c23a62f3a-afcdcea3764sor100569066b.7.2025.08.16.01.27.35\r\n        for <bhadraagada@gmail.com>\r\n        (Google Transport Security);\r\n        Sat, 16 Aug 2025 01:27:35 -0700 (PDT)",
+            "x-received": "X-Received: by 2002:a17:907:6e8a:b0:ad8:9a3b:b274 with SMTP id\r\n a640c23a62f3a-afcdc2f7c99mr432917066b.52.1755332854541; Sat, 16 Aug 2025\r\n 01:27:34 -0700 (PDT)",
+            "arc-seal": "ARC-Seal: i=1; a=rsa-sha256; t=1755332855; cv=none;\r\n        d=google.com; s=arc-20240605;\r\n        b=jL7zCv2bk970U5Nh4iMgZl+/6rTGCa+YH6fa6UyMKw+fvThuhp2cdzXFdW5pvYF3wb\r\n         ocJfhAsblJmkTPPOYsmLGOaMF4oOcpCbm3RFG7UCYDR4R3VbAHprGX9OXKeaXTWFPiKZ\r\n         8E5VysGujzF38uYXr5H4f/dWZgIYI3doTQuP/yGKAu748ztVk6z8SxgkrHzpXSPa5nog\r\n         JtKDBRUKi/jOF8SrpCCF1Pd9BHUlkSZnIKG2Rf2hj01cMfW64dTrprQZYxGdJxwWwjCq\r\n         WR55nEaF3j5zphTZZMykGAA/OuVx8u8ZYUyp6+T3XY2DvK/XLYnu9eQHcKyhhQAFgtMp\r\n         e6vg==",
+            "arc-message-signature": "ARC-Message-Signature: i=1; a=rsa-sha256; c=relaxed/relaxed; d=google.com; s=arc-20240605;\r\n        h=to:subject:message-id:date:from:mime-version:dkim-signature;\r\n        bh=DCt9PnJlFp9rZSKH8eBwC3mGTfjkSy3LHHjxo0fsfxk=;\r\n        fh=nXC4WHKrFQCOQtOoZpPpZiEcjWat1TMc+NEBAszXfvk=;\r\n        b=SBDlE54OKIGA/E3JMsDffcepZwktL4PC5pi9g1PA5XZdqgC0Jy4nEELq8h92qd5x1U\r\n         A/9YdF9QpsChzy2lT1s3UPoESUZa7FMHPz3n43GYcwJtXP0Z6+Xzs5DAcDrybY+XZ4/y\r\n         dwdM8Qw8uU1+8hLKS7ouzRkqW+Bx+/rSjgD7ksFz7fvkXvHXMLgdaO++gGIEpiZrNwMe\r\n         LEd4ppcAcOR0xbQ2jHd2yXNd0ZBroJb0cjkACJPi8RJGudDxCxRI+1DHyiZVUE+FvMs5\r\n         NheNsZYHv9of5K0uPHQcbHzN73AVvfiy/cCySmCrY9sk9bJiItDx3AdyVAUhvwPwQZiI\r\n         MFzw==;\r\n        dara=google.com",
+            "arc-authentication-results": "ARC-Authentication-Results: i=1; mx.google.com;\r\n       dkim=pass header.i=@gmail.com header.s=20230601 header.b=G+qy1kJc;\r\n       spf=pass (google.com: domain of gbhadra919@gmail.com designates 209.85.220.41 as permitted sender) smtp.mailfrom=gbhadra919@gmail.com;\r\n       dmarc=pass (p=NONE sp=QUARANTINE dis=NONE) header.from=gmail.com;\r\n       dara=pass header.i=@gmail.com",
+            "return-path": "Return-Path: <gbhadra919@gmail.com>",
+            "received-spf": "Received-SPF: pass (google.com: domain of gbhadra919@gmail.com designates 209.85.220.41 as permitted sender) client-ip=209.85.220.41;",
+            "authentication-results": "Authentication-Results: mx.google.com;\r\n       dkim=pass header.i=@gmail.com header.s=20230601 header.b=G+qy1kJc;\r\n       spf=pass (google.com: domain of gbhadra919@gmail.com designates 209.85.220.41 as permitted sender) smtp.mailfrom=gbhadra919@gmail.com;\r\n       dmarc=pass (p=NONE sp=QUARANTINE dis=NONE) header.from=gmail.com;\r\n       dara=pass header.i=@gmail.com",
+            "dkim-signature": "DKIM-Signature: v=1; a=rsa-sha256; c=relaxed/relaxed;\r\n        d=gmail.com; s=20230601; t=1755332855; x=1755937655; dara=google.com;\r\n        h=to:subject:message-id:date:from:mime-version:from:to:cc:subject\r\n         :date:message-id:reply-to;\r\n        bh=DCt9PnJlFp9rZSKH8eBwC3mGTfjkSy3LHHjxo0fsfxk=;\r\n        b=G+qy1kJcX8CQq7lXY6hi951Vq9PlYdxwcVL+QSMy+OvKxFgP8+fsPirNn3YlD0nvC3\r\n         sO6opd0l4SoXc1WksYvxOJ3xe39rhULsF8MffWlJIuABLh30+LUGWDVS5OJlbAHPq3cG\r\n         N6Gb3F5akS2l9hC1kC7/crooEp2wD4npiPDd6Fya1C7LN9ipfssBCVK3snGmiZpzE+r6\r\n         QbHxmsFD+6flKsN2hd3qfFACDVAWA1qTKJdsHQE1JPZg/pjdoZlqqIDS6PURnGF4P2Aa\r\n         UzYIYbvjxnbN3czj+lbQdQwnPqkxDI8iOTurIcfnk5gtT7+8QR66iYt0xXjwe7+WJr/z\r\n         Khow==",
+            "x-google-dkim-signature": "X-Google-DKIM-Signature: v=1; a=rsa-sha256; c=relaxed/relaxed;\r\n        d=1e100.net; s=20230601; t=1755332855; x=1755937655;\r\n        h=to:subject:message-id:date:from:mime-version:x-gm-message-state\r\n         :from:to:cc:subject:date:message-id:reply-to;\r\n        bh=DCt9PnJlFp9rZSKH8eBwC3mGTfjkSy3LHHjxo0fsfxk=;\r\n        b=ZQaua4/hmCV/mJl6xeDt5aFi4tsZK7G4Z4kQwRtPrSzxu12deHUgjYgZWcY3Le3xbD\r\n         x+V7d5/vO5DbcSBYKmP+i1G4mZgPpSVI9Q4fBF2qIFAydUu0xMlm/J5AQyCVP0dICpqZ\r\n         jRPKdVW/+FIvHJEjpAyPUX6jTsazNpXq9wguIKa/LkTIHq5Fp0pI4+r0TFcoJPjWoias\r\n         tfpmsB53Uh+cpKUCHLuxIlGkmnLA2g+TK3QcWKPiMTYHACue/Dc+uAS7mfYKLmrXdO7k\r\n         uBG/sJfB64b4KPhEspHiGdYLr3wcpdIAd8Z4BlQJ4GuJPiKb1E6WLKy1flPQdqIlD+Xz\r\n         MqKA==",
+            "x-gm-message-state": "X-Gm-Message-State: AOJu0YyzdwIUOtMFhLRGkx7A69UqCtVmAyL+Dio/jGtWFf/7BEtndTDK\r\n\tnynGA33vt6vCqMSkNmJ520frrj5zlrprgudLa8EmreTcMsF32Y3GQpP+sqaQrIzwkJvL8zE9JQK\r\n\tZdHZXZgQFm/K88T4UDoO6ed+bGNSOrcBXPeL6",
+            "x-gm-gg": "X-Gm-Gg: ASbGncv1rQMKVL/sQejLOz2JenPnfWaWFhVLfPhP3jD6qqmOQKdekOxWOV2962OIYyW\r\n\tA3WNIKqb4+MyDd0qmYPXEIjAXjwov6YjAaJ8crP2ZLkQWJ/EqpUxQIVMl+TKJabHssG2M8TTqGo\r\n\tcWUwzyUmS6ybEylGhxWn1wfkjO/QLeZdS6R4DU4aRVs/f0yJfBQQgQFrO3RI31leKkdeP2ieEuq\r\n\tDBfxiZwzg==",
+            "x-google-smtp-source": "X-Google-Smtp-Source: AGHT+IGEdWW9DQtpznrd20QdfRlyX8TqG7tdSwc+LauK51hDdgaqlawOjF1wAzpQRxFiLMnggWGAVHMID7Wt5bVUh7s=",
+            "mime-version": "MIME-Version: 1.0",
+            "from": "From: Bhadra Gada <gbhadra919@gmail.com>",
+            "date": "Date: Sat, 16 Aug 2025 13:57:44 +0530",
+            "x-gm-features": "X-Gm-Features: Ac12FXxVxXm7EaZL8bLGlD2-HkyND0R7FofUqKtDv3ReISTVp1LCo_dMN27CYn8",
+            "message-id": "Message-ID: <CADEaEd6yDo+6NYkBZAkTMFdCa8GFxqNGLDUSo-FCeLSEUqT6dQ@mail.gmail.com>",
+            "subject": "Subject: Catching Up!",
+            "to": "To: bhadraagada@gmail.com",
+            "content-type": "Content-Type: multipart/alternative; boundary=\"00000000000041f4f8063c7747dc\""
+          },
+          "html": "<div dir=\"ltr\">\n<p class=\"gmail-my-2 gmail-[&amp;+p]:mt-4 gmail-[&amp;_strong:has(+br)]:inline-block gmail-[&amp;_strong:has(+br)]:pb-2\">Hi Bhadra,</p>\n<p class=\"gmail-my-2 gmail-[&amp;+p]:mt-4 gmail-[&amp;_strong:has(+br)]:inline-block gmail-[&amp;_strong:has(+br)]:pb-2\">It’s\n been a while since we’ve connected. I just wanted to drop a note and \nsee how you’re doing. Hope everything is great with you and your family!</p>\n<p class=\"gmail-my-2 gmail-[&amp;+p]:mt-4 gmail-[&amp;_strong:has(+br)]:inline-block gmail-[&amp;_strong:has(+br)]:pb-2\">Let’s catch up soon.</p>\n<p class=\"gmail-my-2 gmail-[&amp;+p]:mt-4 gmail-[&amp;_strong:has(+br)]:inline-block gmail-[&amp;_strong:has(+br)]:pb-2\">Take care,<br>\nArjun</p>\n\n</div>\n",
+          "text": "Hi Bhadra,\n\nIt’s been a while since we’ve connected. I just wanted to drop a note and\nsee how you’re doing. Hope everything is great with you and your family!\n\nLet’s catch up soon.\n\nTake care,\nArjun\n",
+          "textAsHtml": "<p>Hi Bhadra,</p><p>It&rsquo;s been a while since we&rsquo;ve connected. I just wanted to drop a note and<br/>see how you&rsquo;re doing. Hope everything is great with you and your family!</p><p>Let&rsquo;s catch up soon.</p><p>Take care,<br/>Arjun</p>",
+          "subject": "Catching Up!",
+          "date": "2025-08-16T08:27:44.000Z",
+          "to": {
+            "value": [
+              {
+                "address": "bhadraagada@gmail.com",
+                "name": ""
+              }
+            ],
+            "html": "<span class=\"mp_address_group\"><a href=\"mailto:bhadraagada@gmail.com\" class=\"mp_address_email\">bhadraagada@gmail.com</a></span>",
+            "text": "bhadraagada@gmail.com"
+          },
+          "from": {
+            "value": [
+              {
+                "address": "gbhadra919@gmail.com",
+                "name": "Bhadra Gada"
+              }
+            ],
+            "html": "<span class=\"mp_address_group\"><span class=\"mp_address_name\">Bhadra Gada</span> &lt;<a href=\"mailto:gbhadra919@gmail.com\" class=\"mp_address_email\">gbhadra919@gmail.com</a>&gt;</span>",
+            "text": "\"Bhadra Gada\" <gbhadra919@gmail.com>"
+          },
+          "messageId": "<CADEaEd6yDo+6NYkBZAkTMFdCa8GFxqNGLDUSo-FCeLSEUqT6dQ@mail.gmail.com>"
+        }
+      },
+      {
+        "json": {
+          "id": "198b1fdc16a4a68d",
+          "threadId": "198b1fdc16a4a68d",
+          "labelIds": [
+            "UNREAD",
+            "CATEGORY_UPDATES",
+            "INBOX"
+          ],
+          "sizeEstimate": 6485,
+          "headers": {
+            "delivered-to": "Delivered-To: bhadraagada@gmail.com",
+            "received": "Received: from mail-sor-f41.google.com (mail-sor-f41.google.com. [209.85.220.41])\r\n        by mx.google.com with SMTPS id a640c23a62f3a-afcdcfea29fsor97077466b.12.2025.08.16.01.27.33\r\n        for <bhadraagada@gmail.com>\r\n        (Google Transport Security);\r\n        Sat, 16 Aug 2025 01:27:33 -0700 (PDT)",
+            "x-received": "X-Received: by 2002:a17:907:6d0c:b0:ae0:bee7:ad7c with SMTP id\r\n a640c23a62f3a-afceae5a4ffmr164759666b.46.1755332852746; Sat, 16 Aug 2025\r\n 01:27:32 -0700 (PDT)",
+            "arc-seal": "ARC-Seal: i=1; a=rsa-sha256; t=1755332853; cv=none;\r\n        d=google.com; s=arc-20240605;\r\n        b=ZZ9j/3Git+lv/xck2SNIG4QYOok2XmLqD0ag7BmipvO1YrBOm2qq029c4gUTaD4Df7\r\n         avxmjb2s9yoA4eLd5zgfGj87jfO5jEtQzQbb4Acsn+RgjK28eQQxbk++9m188Ko7helL\r\n         v20tYOHDC6co3ns0KGxg7TFkEtYTC6TomHC2YNuxZucEv64CBKm3wpFsru1sEXD11/i1\r\n         GRnG2mBdmUfOX6RhaksipcCxt8Mg9ulhtFJgs70pr0t011fQoIaOaG1y0I2ihp3mMeru\r\n         KpH0WG7WAYI5gExhMJVwttcLGmKJIBzPfgjC/EMrO/UHvB+huJL5UwCx3EtoWHeyqfjw\r\n         ijeA==",
+            "arc-message-signature": "ARC-Message-Signature: i=1; a=rsa-sha256; c=relaxed/relaxed; d=google.com; s=arc-20240605;\r\n        h=to:subject:message-id:date:from:mime-version:dkim-signature;\r\n        bh=GdpFIN0LBwssTz/h9zN4oQK7iRCfXFvl/zclsKD7lqo=;\r\n        fh=nXC4WHKrFQCOQtOoZpPpZiEcjWat1TMc+NEBAszXfvk=;\r\n        b=FRVLcjfumZGYPEBWJGpCp8bgukTyOOrWatnKkQ7RstIO4kILdiDpHIHtD1YFe0aJtZ\r\n         iXEkpFP34DBbNWULYTqrSbWA00VC7z/Iss8kK6uaFzpthD7suLYtFHGzbouvbetsQw0W\r\n         WGJhUaHIGA9jferWiy5cYDgZcVJ0KJEIHa7G/1bdiyV3E4hqMoY4p1QCtOI6WJ0A1NOb\r\n         uQgSzDn0hKOzwhmiyYk/t9bPFO4P4Y95vUd0b125PvfYNGlBzr5pawAZ46qVp7NvscUD\r\n         rcMoTEfsgRGwgDP863R5u5mafC92+UdX3SUlq0q3cwAl/XtOZuEEIsN/hUmj6ciQelo8\r\n         LIqA==;\r\n        dara=google.com",
+            "arc-authentication-results": "ARC-Authentication-Results: i=1; mx.google.com;\r\n       dkim=pass header.i=@gmail.com header.s=20230601 header.b=be3H4ZS1;\r\n       spf=pass (google.com: domain of gbhadra919@gmail.com designates 209.85.220.41 as permitted sender) smtp.mailfrom=gbhadra919@gmail.com;\r\n       dmarc=pass (p=NONE sp=QUARANTINE dis=NONE) header.from=gmail.com;\r\n       dara=pass header.i=@gmail.com",
+            "return-path": "Return-Path: <gbhadra919@gmail.com>",
+            "received-spf": "Received-SPF: pass (google.com: domain of gbhadra919@gmail.com designates 209.85.220.41 as permitted sender) client-ip=209.85.220.41;",
+            "authentication-results": "Authentication-Results: mx.google.com;\r\n       dkim=pass header.i=@gmail.com header.s=20230601 header.b=be3H4ZS1;\r\n       spf=pass (google.com: domain of gbhadra919@gmail.com designates 209.85.220.41 as permitted sender) smtp.mailfrom=gbhadra919@gmail.com;\r\n       dmarc=pass (p=NONE sp=QUARANTINE dis=NONE) header.from=gmail.com;\r\n       dara=pass header.i=@gmail.com",
+            "dkim-signature": "DKIM-Signature: v=1; a=rsa-sha256; c=relaxed/relaxed;\r\n        d=gmail.com; s=20230601; t=1755332853; x=1755937653; dara=google.com;\r\n        h=to:subject:message-id:date:from:mime-version:from:to:cc:subject\r\n         :date:message-id:reply-to;\r\n        bh=GdpFIN0LBwssTz/h9zN4oQK7iRCfXFvl/zclsKD7lqo=;\r\n        b=be3H4ZS1hQxAtN95d+dz5B8uGY7RRFd5K1N9gIdzUkEeWzHhaYX70zpAjpNgBxjt25\r\n         5ScZQOy8QwvF4D2KGQKHm8vQLQOayh4UM1HArQ7kUequoNoK+sMASO6BeewVpV8cRglw\r\n         TT+S3+v4qvuSuFk33o+rBAzXtr0Df+7AiKC0tC12qy/fhoiKENv4LzRTYHI1nUNuitVx\r\n         DrUOel7EsJALX74Nq6JBa0QRq1H5VHq5INf1PduEW8nUGgHwCKvjFID5dFOrEJiIAi0U\r\n         /Bie1Kg1QFN0fVzdChD385yzRtPguf9jyv6x6vPdtVTMc/amzL18cirxKI3sKpl4dP7c\r\n         kW+w==",
+            "x-google-dkim-signature": "X-Google-DKIM-Signature: v=1; a=rsa-sha256; c=relaxed/relaxed;\r\n        d=1e100.net; s=20230601; t=1755332853; x=1755937653;\r\n        h=to:subject:message-id:date:from:mime-version:x-gm-message-state\r\n         :from:to:cc:subject:date:message-id:reply-to;\r\n        bh=GdpFIN0LBwssTz/h9zN4oQK7iRCfXFvl/zclsKD7lqo=;\r\n        b=HP6O+OtS5MPn/hS1EYH4ATV6NJY+DIYO3NLtr7j1S6V7vfzHQ8rHAZYbMzNP0S2gYY\r\n         tcxPKrnfb8px3bsBNaFMebSOvo27r3RDVjMjOXb3tEfIk/L9GVSItIntWEwCNzWU6O7n\r\n         77mbyTJuL+DiEbzZXtYxtzJRa6o/ty/2WnO46ZX+OR2Q0NJDxgfZqSBegnlBZ1+Mj2YD\r\n         UQWQD8ArhYOlPgLCgrvSQJz4pmk5gvhT2a1xj7ijN2OvCr3zdekBog6DxHfzUsXNMVaR\r\n         cycQpLEh1xcjmlyWP1XN6VQQnyAEb1EY/9mXyDOzGzpbnIbkPyANbs7WmBx951l7cY4m\r\n         O+VA==",
+            "x-gm-message-state": "X-Gm-Message-State: AOJu0YzAfSLgvUQLOTbdOk/fR6mzJVBN+9XWLENZVQLcxs3VgWj2Xp6n\r\n\td20ewzpXFdJNRAqx+9m2Bp5nW5WiomEL0y1+wygdRDYPfuDfHam0mZz+tTvqffqC+fCwUP6HRJB\r\n\tMnMR2sSQQKjNOQmWr7iJ+vSs/XS6CNjQVzsMA",
+            "x-gm-gg": "X-Gm-Gg: ASbGncsRQfL/YV7soi1rKEb4w9v+2geBX51YxFE9h7nzbt/PvpGGzRsbBo7tqbHpKfp\r\n\tX7XPZvxpae0AfyXyRbsdCR/HXGWw6jHqLVA9Kerr0juxIDXGGbThqau9yuIbU+jGrILTs5ufSGn\r\n\tKF6ypfafC/CsfoYG1etD4A+RRU5IOTzSi/C7SgSGMG2s2Jnczl0NpI3tz3VlOLXsEkZP6KA+m5Q\r\n\tGPoK50suiIgYkKd/SdW",
+            "x-google-smtp-source": "X-Google-Smtp-Source: AGHT+IGHHMsw2QGuK1QCOXpP7xrZ+kU/Lon720UlQYN9WstYAlFIYma8B+b8PVkQpUliLMHmNNkvb3dHL3meenyj6Xs=",
+            "mime-version": "MIME-Version: 1.0",
+            "from": "From: Bhadra Gada <gbhadra0099@gmail.com>",
+            "date": "Date: Sat, 16 Aug 2025 13:57:42 +0530",
+            "x-gm-features": "X-Gm-Features: Ac12FXzflyZF3k4GHdrlEZygi_mjJx-meTlz3oNDRutc75Oxys_Fu-_0vAj10dI",
+            "message-id": "Message-ID: <CADEaEd4ZFx5vrYv4Bt=w2KSR5YaRH9e0VmLOAohd3ePOcANL7A@mail.gmail.com>",
+            "subject": "Subject: Unable to Access My Dashboard",
+            "to": "To: bhadraagada@gmail.com",
+            "content-type": "Content-Type: multipart/alternative; boundary=\"00000000000026930b063c774745\""
+          },
+          "html": "<div dir=\"ltr\">\n<p class=\"gmail-my-2 gmail-[&amp;+p]:mt-4 gmail-[&amp;_strong:has(+br)]:inline-block gmail-[&amp;_strong:has(+br)]:pb-2\">Hi Bhadra,</p>\n<p class=\"gmail-my-2 gmail-[&amp;+p]:mt-4 gmail-[&amp;_strong:has(+br)]:inline-block gmail-[&amp;_strong:has(+br)]:pb-2\">I&#39;m having trouble logging into my account on the Lead Gen Man dashboard. The password reset link isn&#39;t working for me.</p>\n<p class=\"gmail-my-2 gmail-[&amp;+p]:mt-4 gmail-[&amp;_strong:has(+br)]:inline-block gmail-[&amp;_strong:has(+br)]:pb-2\">Could you please help resolve this issue?</p>\n<p class=\"gmail-my-2 gmail-[&amp;+p]:mt-4 gmail-[&amp;_strong:has(+br)]:inline-block gmail-[&amp;_strong:has(+br)]:pb-2\">Thank you,<br>\nPriya</p>\n\n</div>\n",
+          "text": "Hi Bhadra,\n\nI'm having trouble logging into my account on the Lead Gen Man dashboard.\nThe password reset link isn't working for me.\n\nCould you please help resolve this issue?\n\nThank you,\nPriya\n",
+          "textAsHtml": "<p>Hi Bhadra,</p><p>I&apos;m having trouble logging into my account on the Lead Gen Man dashboard.<br/>The password reset link isn&apos;t working for me.</p><p>Could you please help resolve this issue?</p><p>Thank you,<br/>Priya</p>",
+          "subject": "Unable to Access My Dashboard",
+          "date": "2025-08-16T08:27:42.000Z",
+          "to": {
+            "value": [
+              {
+                "address": "bhadraagada@gmail.com",
+                "name": ""
+              }
+            ],
+            "html": "<span class=\"mp_address_group\"><a href=\"mailto:bhadraagada@gmail.com\" class=\"mp_address_email\">bhadraagada@gmail.com</a></span>",
+            "text": "bhadraagada@gmail.com"
+          },
+          "from": {
+            "value": [
+              {
+                "address": "gbhadra0099@gmail.com",
+                "name": "Bhadra Gada"
+              }
+            ],
+            "html": "<span class=\"mp_address_group\"><span class=\"mp_address_name\">Bhadra Gada</span> &lt;<a href=\"mailto:gbhadra0099@gmail.com\" class=\"mp_address_email\">gbhadra0099@gmail.com</a>&gt;</span>",
+            "text": "\"Bhadra Gada\" <gbhadra0099@gmail.com>"
+          },
+          "messageId": "<CADEaEd4ZFx5vrYv4Bt=w2KSR5YaRH9e0VmLOAohd3ePOcANL7A@mail.gmail.com>"
+        }
+      },
+      {
+        "json": {
+          "id": "198b1fdb9eb30c02",
+          "threadId": "198b1fdb9eb30c02",
+          "labelIds": [
+            "UNREAD",
+            "CATEGORY_PERSONAL",
+            "INBOX"
+          ],
+          "sizeEstimate": 6807,
+          "headers": {
+            "delivered-to": "Delivered-To: bhadraagada@gmail.com",
+            "received": "Received: from mail-sor-f41.google.com (mail-sor-f41.google.com. [209.85.220.41])\r\n        by mx.google.com with SMTPS id a640c23a62f3a-afcdd060a97sor101236466b.9.2025.08.16.01.27.32\r\n        for <bhadraagada@gmail.com>\r\n        (Google Transport Security);\r\n        Sat, 16 Aug 2025 01:27:32 -0700 (PDT)",
+            "x-received": "X-Received: by 2002:a17:907:7fa4:b0:af9:5260:9ed6 with SMTP id\r\n a640c23a62f3a-afceacaacbemr165505766b.3.1755332850920; Sat, 16 Aug 2025\r\n 01:27:30 -0700 (PDT)",
+            "arc-seal": "ARC-Seal: i=1; a=rsa-sha256; t=1755332852; cv=none;\r\n        d=google.com; s=arc-20240605;\r\n        b=JmE04PTqy/p1KaFJd8OatK3gVN5gst2RGdaUcJGaFfEtaJoTEUaAG5MqEYzHN+j9Ja\r\n         PRCS/2mH0AlA9wOQpfI9BhLJYXXKwSPw1Hxxl+LH5VyVkQMff8N57Kjs6wYcN8nYqTWY\r\n         5evWaGK2cuYntahfzq1H2lgaf4ZyOGS/uaOEP/mYHVVOI/Vev2k+lkSCf7djJyUS5Bdg\r\n         S8HkU8qBKEBlTRVNOg6qvey+WjCu29lSBp9QuTiONg9NwQnkMDiF8MLP/BIPrEHfntj4\r\n         SBA4Ekq7w4Zt8idGwVgVQrHD5iAL0Lu6u4tyIk9cPdlTVf7rUILPHbGravLyllfLb4mx\r\n         Y5pA==",
+            "arc-message-signature": "ARC-Message-Signature: i=1; a=rsa-sha256; c=relaxed/relaxed; d=google.com; s=arc-20240605;\r\n        h=to:subject:message-id:date:from:mime-version:dkim-signature;\r\n        bh=ul2SUrdxiCYhA3T3CEnobA9Njm3GhZ+YaEVAAmCI2SI=;\r\n        fh=nXC4WHKrFQCOQtOoZpPpZiEcjWat1TMc+NEBAszXfvk=;\r\n        b=bDwBDUsTQIAosmUHR6sBIb1OYWY81NNuJZE4NISbKuXJKTUdUGoxjw/BUDd4mmTId+\r\n         8vICF1ikkqW58LH50n+7cb613dcC0kxoIJTWqZsN2Y7dYGB+CSizKpV5Ps5hlfNwggMY\r\n         O5X4IgMVklitdzUUhbqGAkgLfHXZPHxU7arjbmahY4RyxEdkTfpWo6PXQarWra1oOWtR\r\n         rP4MJneas/lBIh1wjI+AHnD/Nj45HK5lFBxjwVJ/o3d9dglQiUR6b+OtRwoDdhTgqN4f\r\n         elxGlhflhlUQYP7NgEnu59+0/vl1sXl4So7ARBl/fjTnTS2SRcVgSDySz839Nhr83uQb\r\n         Tm4A==;\r\n        dara=google.com",
+            "arc-authentication-results": "ARC-Authentication-Results: i=1; mx.google.com;\r\n       dkim=pass header.i=@gmail.com header.s=20230601 header.b=T4ZbLSdZ;\r\n       spf=pass (google.com: domain of gbhadra919@gmail.com designates 209.85.220.41 as permitted sender) smtp.mailfrom=gbhadra919@gmail.com;\r\n       dmarc=pass (p=NONE sp=QUARANTINE dis=NONE) header.from=gmail.com;\r\n       dara=pass header.i=@gmail.com",
+            "return-path": "Return-Path: <gbhadra919@gmail.com>",
+            "received-spf": "Received-SPF: pass (google.com: domain of gbhadra919@gmail.com designates 209.85.220.41 as permitted sender) client-ip=209.85.220.41;",
+            "authentication-results": "Authentication-Results: mx.google.com;\r\n       dkim=pass header.i=@gmail.com header.s=20230601 header.b=T4ZbLSdZ;\r\n       spf=pass (google.com: domain of gbhadra919@gmail.com designates 209.85.220.41 as permitted sender) smtp.mailfrom=gbhadra919@gmail.com;\r\n       dmarc=pass (p=NONE sp=QUARANTINE dis=NONE) header.from=gmail.com;\r\n       dara=pass header.i=@gmail.com",
+            "dkim-signature": "DKIM-Signature: v=1; a=rsa-sha256; c=relaxed/relaxed;\r\n        d=gmail.com; s=20230601; t=1755332851; x=1755937651; dara=google.com;\r\n        h=to:subject:message-id:date:from:mime-version:from:to:cc:subject\r\n         :date:message-id:reply-to;\r\n        bh=ul2SUrdxiCYhA3T3CEnobA9Njm3GhZ+YaEVAAmCI2SI=;\r\n        b=T4ZbLSdZIleO+sUStAnVu66730IUN9o+BymF79qcq3OOKKk+Hi9i9DZnDh3FtbNh0U\r\n         AemEQrDk9f1/AVe961bx8rRxGwN6lhOHvc+ir3jLc63qQgdZQadJP5tr4hXnRfU6US89\r\n         5ipPJWy89nKNO+gKdIg5H2q/s3azF0u64gMHXFoKeovW3mq75E5vZdxjRtqhZ1ycpu7K\r\n         w3ComqUWf6ADqCAD3gP6vRiRWI63jSLmuBRNdx/xSYCQTTo4V0t67vCAD3vFcN5FawyM\r\n         Ii/KNtYAtiKrQWl3jRd1N1OCEZKWqjvcpcNn4J7J8x8qPHgsU2L2wsNOVuzAQEwULuVz\r\n         P4ug==",
+            "x-google-dkim-signature": "X-Google-DKIM-Signature: v=1; a=rsa-sha256; c=relaxed/relaxed;\r\n        d=1e100.net; s=20230601; t=1755332851; x=1755937651;\r\n        h=to:subject:message-id:date:from:mime-version:x-gm-message-state\r\n         :from:to:cc:subject:date:message-id:reply-to;\r\n        bh=ul2SUrdxiCYhA3T3CEnobA9Njm3GhZ+YaEVAAmCI2SI=;\r\n        b=ku6fBFYCPWCZcWybGvMtZRJOFAZDj5AzJXThSIXuaPMMMw0jp8bGK1DTjizH4lcs19\r\n         1KkfTTCG+jf+D2aWXfsEqXnuOa02YztpX2xPOf7W0B7D4mXspF3jyCFzqyKzvp0QYJN/\r\n         yQ/AvX0AUAywjSwuidH7S63BsUo7sFf46VHYBMHW/o0lDEKACEYttxnTkgvpt2CDpVah\r\n         LllBZkcgA1NecGb4ZFWQM4Nl5nukwaeSZE7ggOuv1vSwcIK5y+kIXDkF9kC6IjCCnmr5\r\n         xpPsugLeuiZmO+koAWq4Q6UVZvjXA2OL2iEVupJLEQO7pV49/SFrUZrJ/7NbK2teWyCU\r\n         NEGw==",
+            "x-gm-message-state": "X-Gm-Message-State: AOJu0YyVRL9ShT6HOgpnYRD1Nn7WI0veTvlAf7oFNsc+VrSZV09pHOL3\r\n\t0NYSpWBti83qU+t1mKFBc48lVnH5uZlVzpij0DrJ2ml6KPtglJ/fRn4qIRgcNyznOHvqAPA6H2V\r\n\tCDYLg2Q/HLAdUFY0OWyklYfNIzX1M9Jq5Oh8d",
+            "x-gm-gg": "X-Gm-Gg: ASbGncuFUBIWtqfwJsL3LY73VVux1KLehxWGmv+ZtO1F/kKFt8OeQlHxR8IteZXJgvJ\r\n\tzvDjnxWb0EnouZtUa4ZL46V0d/28a6LOKEwHfH3CLietvJU6INfCJmf06lgBaTrPPsFnV2xyFT8\r\n\tRCZxx46DhL+Z7yng/9OPaaIc7esmR14pMrS/cp2oQ748huViipF57qB2stYuKWmxgxNknD/+QoS\r\n\t4uw2gIJ7pp9+X5lqYHd",
+            "x-google-smtp-source": "X-Google-Smtp-Source: AGHT+IGY9dUzUvPfD32kWCrSSvwErsQ5fvzOMFXMw20hkEsnVL8tlv4OGoqwARn2zc/sA3LU4y1IzXM9CERify6mcsw=",
+            "mime-version": "MIME-Version: 1.0",
+            "from": "From: Bhadra Gada <gbhadra919@gmail.com>",
+            "date": "Date: Sat, 16 Aug 2025 13:57:40 +0530",
+            "x-gm-features": "X-Gm-Features: Ac12FXxxb1JBd633WB6LgyzGyNPzChyziHBLsr9I-YQ0f_HRR-mQqd9sMhs346Q",
+            "message-id": "Message-ID: <CADEaEd7rrhPdc6kWLMmz2KqPPOowHiq=rSOS=mXRHe1zYcG_sQ@mail.gmail.com>",
+            "subject": "Subject: Invitation to Join Community Webinar",
+            "to": "To: bhadraagada@gmail.com",
+            "content-type": "Content-Type: multipart/alternative; boundary=\"0000000000000ab277063c7747c0\""
+          },
+          "html": "<div dir=\"ltr\">\n<p class=\"gmail-my-2 gmail-[&amp;+p]:mt-4 gmail-[&amp;_strong:has(+br)]:inline-block gmail-[&amp;_strong:has(+br)]:pb-2\">\nHello Bhadra,</p>\n<p class=\"gmail-my-2 gmail-[&amp;+p]:mt-4 gmail-[&amp;_strong:has(+br)]:inline-block gmail-[&amp;_strong:has(+br)]:pb-2\">We’d\n like to invite you to our upcoming community webinar on productivity \nhacks. The session is open to everyone interested in learning new \nskills.</p>\n<p class=\"gmail-my-2 gmail-[&amp;+p]:mt-4 gmail-[&amp;_strong:has(+br)]:inline-block gmail-[&amp;_strong:has(+br)]:pb-2\">Let us know if you’d like more details or if you’re interested in participating.</p>\n<p class=\"gmail-my-2 gmail-[&amp;+p]:mt-4 gmail-[&amp;_strong:has(+br)]:inline-block gmail-[&amp;_strong:has(+br)]:pb-2\">Best,<br>\nWebinar Team</p>\n\n</div>\n",
+          "text": "Hello Bhadra,\n\nWe’d like to invite you to our upcoming community webinar on productivity\nhacks. The session is open to everyone interested in learning new skills.\n\nLet us know if you’d like more details or if you’re interested in\nparticipating.\n\nBest,\nWebinar Team\n",
+          "textAsHtml": "<p>Hello Bhadra,</p><p>We&rsquo;d like to invite you to our upcoming community webinar on productivity<br/>hacks. The session is open to everyone interested in learning new skills.</p><p>Let us know if you&rsquo;d like more details or if you&rsquo;re interested in<br/>participating.</p><p>Best,<br/>Webinar Team</p>",
+          "subject": "Invitation to Join Community Webinar",
+          "date": "2025-08-16T08:27:40.000Z",
+          "to": {
+            "value": [
+              {
+                "address": "bhadraagada@gmail.com",
+                "name": ""
+              }
+            ],
+            "html": "<span class=\"mp_address_group\"><a href=\"mailto:bhadraagada@gmail.com\" class=\"mp_address_email\">bhadraagada@gmail.com</a></span>",
+            "text": "bhadraagada@gmail.com"
+          },
+          "from": {
+            "value": [
+              {
+                "address": "gbhadra919@gmail.com",
+                "name": "Bhadra Gada"
+              }
+            ],
+            "html": "<span class=\"mp_address_group\"><span class=\"mp_address_name\">Bhadra Gada</span> &lt;<a href=\"mailto:gbhadra919@gmail.com\" class=\"mp_address_email\">gbhadra919@gmail.com</a>&gt;</span>",
+            "text": "\"Bhadra Gada\" <gbhadra919@gmail.com>"
+          },
+          "messageId": "<CADEaEd7rrhPdc6kWLMmz2KqPPOowHiq=rSOS=mXRHe1zYcG_sQ@mail.gmail.com>"
+        }
+      }
+    ]
+  },
+  "connections": {
+    "Gmail Trigger": {
+      "main": [
+        [
+          {
+            "node": "Information Extractor",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Azure OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Information Extractor",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Information Extractor": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "With Name",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "No Name",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "With Name": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "No Name": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Merge": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "Text Classifier",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Azure OpenAI Chat Model1": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Text Classifier",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Text Classifier": {
+      "main": [
+        [
+          {
+            "node": "Meetings",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Personal",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Support",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Misc",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Meetings": {
+      "main": [
+        [
+          {
+            "node": "Reply to a message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Personal": {
+      "main": [
+        [
+          {
+            "node": "Reply to a message1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Support": {
+      "main": [
+        [
+          {
+            "node": "Reply to a message2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "bd332fad-6113-4ac6-abc6-9fe5f404643b",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "cc187ffbdc747d9cbbf2d1dc8660365c6a94f97b677ea417a2dedc0301ac8f7a"
+  },
+  "id": "MKmy5vHGNNVGnGNN",
+  "tags": [
+    {
+      "createdAt": "2025-08-15T08:26:16.866Z",
+      "updatedAt": "2025-08-15T08:26:16.866Z",
+      "id": "SEDNyqYyGpJJA5P3",
+      "name": "AI Automation"
+    }
+  ]
+}
